@@ -57,7 +57,6 @@ BASELINE = _baseline_vector()
 
 # Nama isian di form -> kolom pada model, beserta rentang valid (mengikuti rentang dataset)
 NUMERIC_FIELDS = {
-    "Age": ("Age", 18, 59),
     "CGPA": ("CGPA", 0, 10),                        # skala 0-10, sama dengan dataset
     "Academic_Pressure": ("Academic Pressure", 1, 5),
     "Study_Satisfaction": ("Study Satisfaction", 0, 5),
@@ -70,6 +69,51 @@ CATEGORICAL_FIELDS = {
     "Dietary_Habits": "Dietary Habits",
     "Degree": "Degree",
     "Family_History": "Family History of Mental Illness",
+}
+
+# Usia dipilih per kelompok di form. Model dilatih dengan usia angka, jadi tiap kelompok
+# diwakili nilai tengahnya (mis. 18-25 -> 21,5) saat dimasukkan ke model.
+AGE_GROUPS = {
+    "18-25": (18, 25),
+    "26-35": (26, 35),
+    "36-45": (36, 45),
+    "46-59": (46, 59),
+}
+
+# Saran di struk PDF sesuai kelompok usia (gaya bahasa menyesuaikan kelompoknya)
+AGE_ADVICE = {
+    "18-25": {
+        "title": "SARAN BUAT KAMU (USIA 18-25)",
+        "points": [
+            "Capek itu valid, kamu nggak harus kuat sendirian. Cerita ke temen atau konselor kampus ya!",
+            "Tidur cukup dan atur jam belajar. Pelan-pelan aja, healing itu proses, bukan lomba.",
+            "Minta bantuan bukan tanda lemah, tapi tanda kamu sayang sama diri sendiri. You got this!",
+        ],
+    },
+    "26-35": {
+        "title": "SARAN BUAT KAMU (USIA 26-35)",
+        "points": [
+            "Kuliah, kerja, dan target hidup sering datang bareng. Wajar banget kalau kamu merasa kewalahan.",
+            "Jangan terlalu sering membandingkan diri dengan pencapaian orang lain. Progresmu punya ritme sendiri.",
+            "Sisihkan waktu istirahat tanpa rasa bersalah. Kalau beban terasa menumpuk, ngobrol dengan konselor atau psikolog.",
+        ],
+    },
+    "36-45": {
+        "title": "SARAN UNTUK ANDA (USIA 36-45)",
+        "points": [
+            "Membagi waktu antara studi, pekerjaan, dan keluarga memang berat. Anda tidak perlu menanggungnya sendirian.",
+            "Tentukan prioritas dan minta dukungan pasangan, keluarga, atau rekan kerja untuk berbagi tugas.",
+            "Jaga jam tidur dan waktu istirahat. Bila beban terasa menumpuk, konsultasikan dengan psikolog atau layanan konseling kampus.",
+        ],
+    },
+    "46-59": {
+        "title": "SARAN UNTUK ANDA (USIA 46-59)",
+        "points": [
+            "Belajar kembali di usia matang adalah langkah yang patut dihargai, dan wajar bila terasa melelahkan.",
+            "Jaga ritme harian: tidur cukup, aktivitas fisik ringan, dan tetap terhubung dengan orang-orang terdekat.",
+            "Jangan menunda mencari bantuan. Berbicara dengan psikolog, dokter, atau layanan konseling kampus adalah langkah yang bijak.",
+        ],
+    },
 }
 
 FEATURE_LABELS = {
@@ -97,6 +141,12 @@ VALUE_TEXT = {
 def parse_input(payload):
     """Validasi input form -> (baris data untuk model, teks tampilan per kolom). ValueError jika tidak valid."""
     row, shown = {}, {}
+    age = payload.get("Age")
+    if age not in AGE_GROUPS:
+        raise ValueError("'Usia' harus dipilih dari salah satu kelompok usia.")
+    low_age, high_age = AGE_GROUPS[age]
+    row["Age"] = (low_age + high_age) / 2           # nilai tengah kelompok -> masuk ke model
+    shown["Age"] = f"{low_age}\u2013{high_age} tahun"
     for field, (col, low, high) in NUMERIC_FIELDS.items():
         raw = payload.get(field)
         label = FEATURE_LABELS[col]
@@ -111,8 +161,6 @@ def parse_input(payload):
         row[col] = value
         if col == "CGPA":
             shown[col] = f"{value:g}/10"
-        elif col == "Age":
-            shown[col] = f"{value:g} tahun"
         elif col == "Work/Study Hours":
             shown[col] = f"{value:g} jam"
         else:
@@ -294,6 +342,7 @@ def compute_result(payload):
         badge=badge,
         description=description,
         factors=explain(df_row, shown),
+        advice=AGE_ADVICE[payload["Age"]],
     )
     return result, shown
 
