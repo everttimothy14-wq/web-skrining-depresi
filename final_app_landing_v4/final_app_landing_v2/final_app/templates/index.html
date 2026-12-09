@@ -32,7 +32,7 @@
         </div>
         <div class="announce announce-warn">
           <strong>Rentang usia</strong>
-          <p>Skrining ini ditujukan untuk mahasiswa berusia 18–59 tahun, sesuai rentang usia data yang dipakai untuk melatih model.</p>
+          <p>Skrining ini ditujukan untuk mahasiswa berusia 18–59 tahun, sesuai rentang usia data yang dipakai untuk melatih model. Usia dipilih per kelompok, dan model memakai nilai tengah kelompok tersebut.</p>
         </div>
         <div class="announce announce-warn">
           <strong>Bukan diagnosis medis</strong>
@@ -72,8 +72,14 @@
 
           <div class="row-two">
             <div class="field">
-              <label for="age">Usia (Tahun)</label>
-              <input type="number" id="age" name="Age" min="18" max="59" placeholder="Contoh: 21" required />
+              <label for="age">Usia</label>
+              <select id="age" name="Age" required>
+                <option value="" selected disabled>Pilih kelompok usia</option>
+                <option value="18-25">18–25 tahun</option>
+                <option value="26-35">26–35 tahun</option>
+                <option value="36-45">36–45 tahun</option>
+                <option value="46-59">46–59 tahun</option>
+              </select>
             </div>
 
             <div class="field">
