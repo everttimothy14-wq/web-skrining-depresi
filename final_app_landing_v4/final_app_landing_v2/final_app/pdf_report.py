@@ -213,17 +213,29 @@ def build_receipt(result, rows, batas, model_info):
             dashed(yy + 4)
         yy -= 16
 
-        if draw:
-            c.setFont("Helvetica-Bold", 9.5)
-            c.setFillColor(TEAL)
-            c.drawString(left, yy, "MODEL")
-        yy -= 13
-        if draw:
-            wrapped(model_info, yy, size=8.5, color=MUTED, leading=11)
-        yy -= 11 * len(simpleSplit(_clean(model_info), "Helvetica", 8.5, inner_w)) + 6
-        if draw:
-            dashed(yy + 4)
-        yy -= 15
+        # Saran sesuai kelompok usia (menggantikan blok "MODEL" pada struk)
+        advice = result.get("advice")
+        if advice:
+            if draw:
+                c.setFont("Helvetica-Bold", 9.5)
+                c.setFillColor(TEAL)
+                c.drawString(left, yy, _clean(advice["title"]))
+            yy -= 14
+            for point in advice["points"]:
+                lines = simpleSplit(_clean(point), "Helvetica", 8.5, inner_w - 9)
+                if draw:
+                    c.setFont("Helvetica", 8.5)
+                    c.setFillColor(TEXT)
+                    c.drawString(left, yy, "-")
+                    ly = yy
+                    for ln in lines:
+                        c.drawString(left + 9, ly, ln)
+                        ly -= 11
+                yy -= 11 * len(lines) + 4
+            yy -= 2
+            if draw:
+                dashed(yy + 4)
+            yy -= 15
 
         notes = [
             ("Bukan diagnosis medis.",
@@ -256,9 +268,18 @@ def build_receipt(result, rows, batas, model_info):
     bottom = draw_content(False)
     paper_h = top - bottom
 
-    # kertas struk (latar putih + garis tepi), lalu isi
+    # latar halaman
     c.setFillColor(colors.HexColor("#f1f5f9"))
     c.rect(0, 0, page_w, page_h, stroke=0, fill=1)
+
+    # Jika struk lebih tinggi dari halaman (mis. saran panjang), kecilkan sedikit agar muat satu halaman
+    scale = min(1.0, (top - 10 * mm) / paper_h)
+    c.saveState()
+    c.translate(page_w / 2, top)
+    c.scale(scale, scale)
+    c.translate(-page_w / 2, -top)
+
+    # kertas struk (latar putih + garis tepi), lalu isi
     c.setFillColor(colors.white)
     c.setStrokeColor(BORDER)
     c.setLineWidth(0.8)
@@ -267,6 +288,7 @@ def build_receipt(result, rows, batas, model_info):
     c.roundRect(x0, top - 3, w, 3, 1.5, stroke=0, fill=1)
 
     draw_content(True)
+    c.restoreState()
     c.showPage()
     c.save()
     return buf.getvalue()
